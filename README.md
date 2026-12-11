@@ -40,7 +40,7 @@ The following environment variables can be configured in the `.env` file (see th
 * ODRL_BASE_PATH: internal subpath your container's own nginx listens on — set this only if the upstream/server nginx forwards requests to your container WITHOUT stripping the subpath prefix (leave unset/empty if it already strips it, as at dips.soton.ac.uk).
 * ODRL_EXTERNAL_PREFIX: the subpath the API is exposed at from the *browser's* point of view (e.g. "odrl-engine") — used only so FastAPI generates correct absolute URLs (/docs, /openapi.json, redirects); does not affect internal routing.
 
-Streamlit apps found in the `apps` subfolder will be automatically loaded when the image is generated. For example, the app `odrl_generator.py` can be accessed here http://localhost:8031/odrl-generator/ (any underscore is turned into a dash in the path).
+Streamlit apps found in the `apps` subfolder will be automatically loaded when the image is generated. For example, the app `odrl_generator.py` can be accessed here http://localhost:8031/generator-of-odrl/ (any underscore is turned into a dash in the path).
 
 ### Instructions
 
@@ -54,8 +54,9 @@ You can also access individual apps here:
 * Navigate to http://localhost:8031/evaluator-for-monitoring/ to access the evaluator for monitoring
 * Navigate to http://localhost:8031/evaluator-of-access-requests/ to access the evaluator for monitoring demo
 * Navigate to http://localhost:8031/validator/ to access the validator
-* Navigate to http://localhost:8031/odrl-generator/ to access the ODRL generator
-* Navigate to http://localhost:8031/sotw-generator/ to access the State of the World generator
+* Navigate to http://localhost:8031/generator-of-odrl/ to access the ODRL generator
+* Navigate to http://localhost:8031/generator-of-sotw/ to access the State of the World generator
+* * Navigate to http://localhost:8031/generator-of-access-requests/ to access the Access Request generator
 * Navigate to http://localhost:8031/api/docs to access the evaluation API swagger interface
 
 You can test these functionalities with the sample ODRL policies and states of the world available [here](https://github.com/DIPS-Tools/ODRL-Engine/tree/main/test_cases/evaluation/valid).

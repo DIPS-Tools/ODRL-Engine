@@ -18,7 +18,12 @@ import policy_normalisation_comparison
 ODRL = rdflib.Namespace("http://www.w3.org/ns/odrl/2/")
 SOTW = rdflib.Namespace("https://w3id.org/force/sotw#")
 
-
+ODRL_IS_PART_OF = "http://www.w3.org/ns/odrl/2/isPartOf"
+ODRL_HAS_PART = "http://www.w3.org/ns/odrl/2/hasPart"
+ODRL_IS_ALL_OF = "http://www.w3.org/ns/odrl/2/isAllOf"
+ODRL_IS_ANY_OF = "http://www.w3.org/ns/odrl/2/isAnyOf"
+ODRL_IS_NONE_OF = "http://www.w3.org/ns/odrl/2/isNoneOf"
+ODRL_IS_A = "http://www.w3.org/ns/odrl/2/isA"
 
 sample_actions = [
     "https://example.com#MarketSegmentation",
@@ -103,6 +108,14 @@ sample_assets = [
     "https://example.com#CybersecurityIncidentReports"
 ]
 
+def generate_set_string(values):
+    """
+    Represent a set as a string, using either space or pipe separators.
+    """
+    values = list(values)
+    separator = random.choice([" ", "|"])
+    return separator.join(str(v) for v in values)
+
 def generate_pd_state_of_the_world_from_policies(
     odrl_graph: rdflib.Graph,
     number_of_records=100,
@@ -175,6 +188,81 @@ def generate_pd_state_of_the_world_from_policies(
 
                 if matching_triplets:
                     _, op, val = random.choice(matching_triplets)
+
+                    # SET OPERATORS
+                    if op in {
+                        ODRL_IS_PART_OF,
+                        ODRL_HAS_PART,
+                        ODRL_IS_ALL_OF,
+                        ODRL_IS_ANY_OF,
+                        ODRL_IS_NONE_OF
+                    }:
+
+                        # Decompose the right operand into individual values.
+                        right_values = list(dict.fromkeys(
+                            str(val).replace("|", " ").split()
+                        ))
+
+                        # Ensure that we have at least one value.
+                        if not right_values:
+                            right_values = [str(val)]
+
+                        # Generate a valid or invalid value depending on inversion.
+                        if op == ODRL_IS_PART_OF:
+
+                            # value_set must be a subset of right_set.
+                            if not invert_condition:
+                                generated_values = random.sample(
+                                    right_values,
+                                    random.randint(1, len(right_values))
+                                )
+                            else:
+                                generated_values = right_values + [
+                                    f"https://example.com/iri/sotw#{random.randint(1, 100000)}"
+                                ]
+
+                        elif op == ODRL_HAS_PART:
+
+                            # right_set must be a subset of value_set.
+                            if not invert_condition:
+                                generated_values = right_values + [
+                                    f"https://example.com/iri/sotw#{random.randint(1, 100000)}"
+                                ]
+                            else:
+                                generated_values = right_values[:-1]
+
+                        elif op == ODRL_IS_ALL_OF:
+
+                            # value_set must equal right_set.
+                            if not invert_condition:
+                                generated_values = right_values.copy()
+                            else:
+                                generated_values = right_values + [
+                                    f"https://example.com/iri/sotw#{random.randint(1, 100000)}"
+                                ]
+
+                        elif op == ODRL_IS_ANY_OF:
+
+                            # The value must be one of the elements in right_set.
+                            if not invert_condition:
+                                generated_values = [random.choice(right_values)]
+                            else:
+                                generated_values = [
+                                    f"https://example.com/iri/sotw#{random.randint(1, 100000)}"
+                                ]
+
+                        elif op == ODRL_IS_NONE_OF:
+
+                            # The value must not be one of the elements in right_set.
+                            if not invert_condition:
+                                generated_values = [
+                                    f"https://example.com/iri/sotw#{random.randint(1, 100000)}"
+                                ]
+                            else:
+                                generated_values = [random.choice(right_values)]
+
+                        row[iri] = generate_set_string(generated_values)
+                        continue
 
                     # INT
                     try:
@@ -268,7 +356,44 @@ def generate_state_of_the_world_from_policies(
     return df, validity_achieved
 
 
-    #print(f"CSV file '{csv_file}' generated with {len(rows)} rows and {len(feature_iris)} columns.")
+def generate_dictionary_access_request_from_policies(
+    odrl_graph: rdflib.Graph,
+    valid=True,
+    chance_feature_empty=0.5,
+    attempts_for_chosen_validity=10
+):
+    df, validity_achieved = generate_pd_state_of_the_world_from_policies(
+        odrl_graph,
+        number_of_records=1,
+        valid=valid,
+        chance_feature_empty=chance_feature_empty,
+        attempts_for_chosen_validity=attempts_for_chosen_validity
+    )
+
+    access_request = df.iloc[0].to_dict()
+
+    return access_request, validity_achieved
+
+
+def generate_access_request_from_policies(
+    odrl_graph: rdflib.Graph,
+    valid=True,
+    chance_feature_empty=0.5,
+    json_file="request.json"
+):
+    import json
+
+    access_request, validity_achieved = generate_dictionary_access_request_from_policies(
+        odrl_graph,
+        valid=valid,
+        chance_feature_empty=chance_feature_empty
+    )
+
+    # Write the dictionary to a JSON file.
+    with open(json_file, "w", encoding="utf-8") as file:
+        json.dump(access_request, file, indent=4, ensure_ascii=False)
+
+    return access_request, validity_achieved
 
 
 def generate_state_of_the_world_from_policies_from_file(
@@ -335,3 +460,17 @@ def translate_csv_to_solid_syntax(csv_file, destination_file="translated_sotw.tt
 
 #print(csv)
 #translate_csv_to_solid_syntax("test_cases/evaluation/monitoring_compliant/test1.csv")
+
+#generated = generate_dictionary_access_request_from_policies(rdf_utils.parse_string_to_graph("""
+#@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+#
+#<http://example.com/policy:1010>
+#  a odrl:Set ;
+#  odrl:permission [
+#    odrl:action odrl:use ;
+#    odrl:target <http://example.com/asset:9898.movie>
+#  ] .
+#""")[0])
+#print(generated)
+
+

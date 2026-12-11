@@ -1,5 +1,6 @@
 # ODRL Engine Change Log
 
+* __11 December 2026__: New feature: implemented a new utility function to generate a random access request for a given policy. A dedicated GUI has been created.
 * __4 December 2026__: New feature: implemented support for testing multiple values in an access requests. This can be used to answer questions such as "which asset am I allowed to use?" or "which actions in the policy I can perform?".
 * __25 October 2026__: New feature: implemented support for odrl:isA.
 * __21 October 2026__: New feature: OVAL can now load ontologies dynamically by reading the profile URLs of a policy, and trying to resolve them as RDF files.
